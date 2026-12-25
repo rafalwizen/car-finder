@@ -44,6 +44,24 @@ def fake_resolve(tracking_url: str) -> Resolved:
     )
 
 
+def test_notify_failure_keeps_listing_pending(tmp_path: Path):
+    import pytest
+
+    store = Store(tmp_path / "db.sqlite3")
+
+    def broken_notify(listing, url):
+        raise RuntimeError("telegram down")
+
+    with pytest.raises(RuntimeError):
+        process_texts(
+            [("m-1", read_fixture("single_listing_mail.txt"))], store, broken_notify,
+            resolve_fn=fake_resolve, pause=0,
+        )
+    # Nothing stored, nothing marked processed: the next cycle retries instead of losing the car.
+    assert store.has_listing("123") is False
+    assert store.is_message_processed("m-1") is False
+
+
 def test_same_car_in_two_mails_notifies_once(tmp_path: Path):
     store = Store(tmp_path / "db.sqlite3")
     notified: list = []
