@@ -8,7 +8,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = PROJECT_ROOT / ".env"
 
 
-def _load_env_file(path: Path) -> None:
+def load_env_file(path: Path) -> None:
     """Load KEY=VALUE lines from path into os.environ; never overrides existing values."""
     if not path.exists():
         return
@@ -35,7 +35,7 @@ class Config:
 
 def load_config() -> Config:
     """Build Config from the environment; raises ValueError on missing required vars."""
-    _load_env_file(ENV_FILE)
+    load_env_file(ENV_FILE)
     required = (
         "AGENTMAIL_API_KEY",
         "AGENTMAIL_INBOX_ID",

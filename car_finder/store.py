@@ -51,6 +51,12 @@ class Store:
         self._conn.commit()
         return cursor.rowcount == 1
 
+    def has_listing(self, listing_id: str) -> bool:
+        row = self._conn.execute(
+            "SELECT 1 FROM listings WHERE listing_id = ?", (listing_id,)
+        ).fetchone()
+        return row is not None
+
     def listing_count(self) -> int:
         row = self._conn.execute("SELECT COUNT(*) AS n FROM listings").fetchone()
         return row[0]
