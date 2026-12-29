@@ -78,7 +78,7 @@ def test_second_cycle_rewinds_cursor_and_notifies_nothing(tmp_path: Path):
     assert run_poll_cycle(client, store, collector(notified), resolve_fn=fake_resolve, pause=0) == 0
     assert notified == []
     # The second fetch must overlap the cursor window instead of trusting it blindly.
-    assert client.list_calls[1] == "2026-12-24T09:59:00+00:00"
+    assert client.list_calls[1] == "2026-12-24T09:59:00.000Z"
 
 
 def test_new_mail_in_second_cycle_notifies_only_new_car(tmp_path: Path):
@@ -116,4 +116,9 @@ def test_message_without_text_is_skipped_but_cursor_advances(tmp_path: Path):
 def test_rewind_cursor():
     assert rewind_cursor(None) is None
     assert rewind_cursor("not-a-date") == "not-a-date"
-    assert rewind_cursor("2026-12-24T10:00:00+00:00") == "2026-12-24T09:59:00+00:00"
+    assert rewind_cursor("2026-12-24T10:00:00+00:00") == "2026-12-24T09:59:00.000Z"
+
+
+def test_rewind_cursor_matches_agentmail_timestamp_format():
+    # Regression: the API rejects "+00:00" offsets in the after parameter.
+    assert rewind_cursor("2026-12-18T18:16:36.863Z") == "2026-12-18T18:15:36.863Z"

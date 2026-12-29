@@ -4,7 +4,7 @@ import hashlib
 import logging
 import time
 from collections.abc import Callable, Iterable
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from .parser import Listing, parse_mail
 from .resolver import Resolved, resolve
@@ -25,6 +25,14 @@ def fallback_listing_id(listing: Listing) -> str:
     return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def _format_utc(moment: datetime) -> str:
+    """RFC3339 UTC with milliseconds, matching the API's own timestamp format."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    moment = moment.astimezone(timezone.utc)
+    return f"{moment:%Y-%m-%dT%H:%M:%S}.{moment.microsecond // 1000:03d}Z"
+
+
 def rewind_cursor(cursor: str | None) -> str | None:
     """Cursor minus a safety overlap, so nothing straddling a poll boundary is missed."""
     if cursor is None:
@@ -34,7 +42,7 @@ def rewind_cursor(cursor: str | None) -> str | None:
     except ValueError:
         logger.warning("Unparsable cursor %r; fetching strictly after it", cursor)
         return cursor
-    return (moment - timedelta(seconds=_CURSOR_REWIND_SECONDS)).isoformat()
+    return _format_utc(moment - timedelta(seconds=_CURSOR_REWIND_SECONDS))
 
 
 def process_texts(
